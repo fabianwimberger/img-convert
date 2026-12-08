@@ -71,7 +71,7 @@ impl ThemeColors {
         visuals.window_fill = self.bg;
         visuals.extreme_bg_color = self.surface;
         visuals.faint_bg_color = self.surface_alt;
-        visuals.code_bg_color = self.surface_alt;
+        visuals.code.bg_color = self.surface_alt;
         visuals.window_stroke = egui::Stroke::new(1.0, self.border);
         visuals.selection.bg_fill = self.accent;
         visuals.hyperlink_color = self.accent;
