@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.4.6] - 2026-12-21
+
+img-convert now runs on eframe 0.38.1.
+
+### Dependencies
+
+- Bump `eframe` from 0.37.0 to 0.38.1
+
+### Documentation & Links
+
+- [README](https://github.com/fabianwimberger/img-convert#readme)
+
 ## [v0.4.5] - 2026-11-28
 
 img-convert now runs on rfd 0.18.0 for its file dialogs and no longer pulls in a `url` release with RUSTSEC-2026-0592.
