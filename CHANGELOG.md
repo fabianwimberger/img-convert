@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.4.7] - 2026-12-30
+
+Portrait photos are no longer sideways after a conversion, and JPEG to JXL without EXIF works again.
+
+### Fixes
+
+- The EXIF orientation is applied to re-encoded photos. The copied EXIF data leaves out the orientation tag and the embedded thumbnail.
+- JPEG to JXL with "Preserve EXIF metadata" switched off works with current `cjxl` versions, which reject the old `--strip` option. EXIF, XMP and JUMBF metadata are removed.
+
+### Dependencies
+
+- Bump `zbus` to 5.19.2 and `zvariant` to 5.15.2, which fixes RUSTSEC-2026-0724, RUSTSEC-2026-0740 and RUSTSEC-2026-0741
+
+### Documentation & Links
+
+- [README](https://github.com/fabianwimberger/img-convert#readme)
+- [Full changelog](https://github.com/fabianwimberger/img-convert/compare/v0.4.6...v0.4.7)
+
 ## [v0.4.6] - 2026-12-21
 
 img-convert now runs on eframe 0.38.1.
