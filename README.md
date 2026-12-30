@@ -97,6 +97,7 @@ flowchart LR
 - Only the chosen folder is read, not its subfolders.
 - Lossless JPEG to JXL ignores the quality setting.
 - Without `exiftool`, re-encoded images are saved without EXIF data.
+- Re-encoded photos are turned upright using their EXIF orientation. The copied EXIF data leaves out the orientation tag and the embedded thumbnail.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.webp">

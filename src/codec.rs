@@ -3,7 +3,8 @@ use crate::settings::OutputFormat;
 use image::codecs::png::{CompressionType, FilterType as PngFilterType, PngEncoder};
 use image::image_dimensions;
 use image::imageops::FilterType;
-use image::{DynamicImage, ExtendedColorType, ImageEncoder};
+use image::metadata::Orientation;
+use image::{DynamicImage, ExtendedColorType, ImageDecoder, ImageEncoder, ImageReader};
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
@@ -102,7 +103,17 @@ fn open_image(src: &Path) -> Result<DynamicImage, String> {
         return open_jxl(src);
     }
 
-    image::open(src).map_err(|e| format!("decode: {e}"))
+    decode_upright(src).map_err(|e| format!("decode: {e}"))
+}
+
+/// Applies the EXIF orientation to the pixels, since the encoders and several
+/// viewers ignore the tag.
+fn decode_upright(src: &Path) -> image::ImageResult<DynamicImage> {
+    let mut decoder = ImageReader::open(src)?.into_decoder()?;
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut img = DynamicImage::from_decoder(decoder)?;
+    img.apply_orientation(orientation);
+    Ok(img)
 }
 
 fn open_jxl(src: &Path) -> Result<DynamicImage, String> {
@@ -124,6 +135,9 @@ fn copy_exif_with_exiftool(src: &Path, dst: &Path) -> Result<(), String> {
         .arg("-TagsFromFile")
         .arg(src)
         .arg("-all:all")
+        // the pixels are already upright, the embedded thumbnail is not
+        .arg("--Orientation")
+        .arg("--ThumbnailImage")
         .arg("-overwrite_original")
         .arg(dst)
         .output()
@@ -138,7 +152,10 @@ fn transcode_jpeg_to_jxl(src: &Path, dst: &Path, keep_exif: bool) -> Result<(), 
     let mut command = Command::new("cjxl");
     command.arg("--container=1");
     if !keep_exif {
-        command.arg("--strip");
+        for metadata in ["strip=exif", "strip=xmp", "strip=jumbf"] {
+            command.arg("-x").arg(metadata);
+        }
+        command.arg("--allow_jpeg_reconstruction=0");
     }
     let output = command
         .arg(src)
@@ -395,5 +412,45 @@ mod tests {
         let truncated = truncate_stderr(&stderr);
         assert!(truncated.len() <= 1200);
         assert!(truncated.is_char_boundary(truncated.len()));
+    }
+
+    /// Landscape JPEG whose EXIF says "rotate 90 degrees clockwise".
+    fn write_rotated_jpeg(path: &Path) {
+        let exif = [
+            b"II*\0".as_slice(),
+            &8u32.to_le_bytes(),
+            &1u16.to_le_bytes(),
+            &0x0112u16.to_le_bytes(),
+            &3u16.to_le_bytes(),
+            &1u32.to_le_bytes(),
+            &6u32.to_le_bytes(),
+            &0u32.to_le_bytes(),
+        ]
+        .concat();
+        let mut encoder = image::codecs::jpeg::JpegEncoder::new(fs::File::create(path).unwrap());
+        encoder.set_exif_metadata(exif).unwrap();
+        encoder
+            .encode_image(&DynamicImage::new_rgb8(64, 48))
+            .unwrap();
+    }
+
+    #[test]
+    fn open_image_applies_exif_orientation() {
+        let src = TmpFile::new("jpg");
+        write_rotated_jpeg(src.path());
+        let img = open_image(src.path()).unwrap();
+        assert_eq!((img.width(), img.height()), (48, 64));
+    }
+
+    #[test]
+    fn jpeg_to_jxl_without_exif_succeeds() {
+        if !command_available("cjxl") {
+            return;
+        }
+        let src = TmpFile::new("jpg");
+        let dst = TmpFile::new("jxl");
+        write_rotated_jpeg(src.path());
+        transcode_jpeg_to_jxl(src.path(), dst.path(), false).unwrap();
+        assert!(dst.path().metadata().unwrap().len() > 0);
     }
 }
